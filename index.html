@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>TikTok Native Player Engine</title>
+    <title>TK Deck // Native Player</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Lucide Icons -->
@@ -11,12 +11,11 @@
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 
     <style>
         * {
             -webkit-tap-highlight-color: transparent;
-            user-select: none;
             box-sizing: border-box;
         }
 
@@ -25,221 +24,537 @@
             padding: 0;
             width: 100%;
             height: 100%;
-            background-color: #000000;
+            background-color: #050507;
             color: #ffffff;
             font-family: 'Inter', sans-serif;
             overflow: hidden;
         }
 
-        .app-viewport {
-            width: 100%;
-            max-width: 480px;
-            height: 100vh;
-            height: 100dvh;
-            margin: 0 auto;
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            background-color: #000000;
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Ambient Hardware Glow */
+        .ambient-glow {
+            box-shadow: 0 0 60px -15px rgba(34, 211, 238, 0.35), 0 0 90px -20px rgba(236, 72, 153, 0.25);
+        }
+
+        .ambient-pulse {
+            animation: breathe 6s ease-in-out infinite alternate;
+        }
+
+        @keyframes breathe {
+            0% {
+                box-shadow: 0 0 40px -10px rgba(34, 211, 238, 0.3), 0 0 70px -20px rgba(236, 72, 153, 0.15);
+            }
+            100% {
+                box-shadow: 0 0 75px -10px rgba(34, 211, 238, 0.45), 0 0 110px -15px rgba(236, 72, 153, 0.38);
+            }
+        }
+
+        /* Custom scrollbar for queue & search */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0a0a0c;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #27272a;
+            border-radius: 99px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3f3f46;
+        }
+
+        .glass-panel {
+            background: rgba(12, 12, 16, 0.78);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+        }
+
+        .gadget-btn {
+            transition: all 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .gadget-btn:active {
+            transform: scale(0.93);
         }
     </style>
 </head>
-<body>
+<body class="bg-[#050507] text-white selection:bg-cyan-500/30 selection:text-cyan-200">
 
-    <div class="app-viewport shadow-2xl border-x border-gray-900">
-        
-        <!-- HEADER / NAVIGATION BAR -->
-        <header class="w-full bg-black/90 backdrop-blur border-b border-gray-900 px-4 py-3 flex items-center justify-between z-30 shrink-0">
-            <div class="flex items-center space-x-2.5">
-                <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-cyan-400 to-pink-500 flex items-center justify-center font-extrabold text-black text-xs tracking-wider shadow-md">
-                    TK
-                </div>
-                <div>
-                    <h1 class="text-xs font-bold tracking-tight text-white flex items-center gap-1.5">
-                        TikTok Native Engine <span class="bg-cyan-500/20 text-cyan-400 text-[9px] px-1.5 py-0.5 rounded font-mono">In-App</span>
-                    </h1>
-                    <p class="text-[10px] text-gray-400">Direct Native Video Player</p>
-                </div>
-            </div>
+    <!-- Background Subtle Grid Texture -->
+    <div class="fixed inset-0 pointer-events-none opacity-[0.04]" style="background-image: radial-gradient(#ffffff 1px, transparent 1px); background-size: 24px 24px;"></div>
 
-            <div class="flex items-center space-x-2">
-                <button onclick="toggleSearchDrawer()" class="px-3.5 py-1.5 bg-cyan-500 hover:bg-cyan-400 active:scale-95 text-xs font-bold text-black rounded-xl flex items-center space-x-1.5 transition shadow-lg shadow-cyan-500/20">
-                    <i data-lucide="link" class="w-3.5 h-3.5 stroke-[2.5]"></i>
-                    <span>Load Video</span>
-                </button>
-            </div>
-        </header>
+    <!-- MAIN APP SHELL (Native Mobile Fullscreen / Laptop Dual Deck) -->
+    <div class="relative w-full h-[100dvh] flex flex-col lg:flex-row overflow-hidden">
 
-        <!-- MAIN VIDEO VIEWPORT -->
-        <main class="relative flex-1 w-full h-full bg-black flex items-center justify-center overflow-hidden">
-            
-            <!-- Native TikTok Embed Player Container -->
-            <div id="player-container" class="relative w-full h-full bg-black flex items-center justify-center">
-                <!-- Default State / Welcome Screen -->
-                <div id="welcome-screen" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-gray-950 to-black z-10">
-                    <div class="w-16 h-16 rounded-2xl bg-gray-900 border border-gray-800 flex items-center justify-center text-cyan-400 mb-4 shadow-xl">
-                        <i data-lucide="play-circle" class="w-8 h-8"></i>
+        <!-- LEFT / PRIMARY STAGE: VIDEO PLAYER -->
+        <div class="relative flex-1 h-full flex flex-col bg-black/60 lg:bg-transparent overflow-hidden">
+
+            <!-- TOP HARDWARE BAR -->
+            <header class="w-full glass-panel border-b border-white/10 px-4 py-2.5 flex items-center justify-between z-30 shrink-0">
+                <div class="flex items-center space-x-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-cyan-400 to-pink-500 flex items-center justify-center font-extrabold text-black text-xs tracking-wider shadow-lg shadow-cyan-500/20">
+                        TK
                     </div>
-                    <h2 class="text-sm font-bold text-white mb-1">Play Any TikTok In-App</h2>
-                    <p class="text-xs text-gray-400 max-w-[260px] mb-6 leading-relaxed">
-                        Paste any TikTok link or search URL below to stream the video natively without opening external apps.
-                    </p>
-                    <button onclick="toggleSearchDrawer()" class="px-5 py-2.5 bg-gradient-to-r from-cyan-500 to-pink-500 text-black font-extrabold text-xs rounded-xl shadow-lg active:scale-95 transition">
-                        Enter Video Link
+                    <div>
+                        <h1 class="text-xs font-extrabold tracking-tight text-white flex items-center gap-1.5">
+                            TK Deck <span class="bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-[9px] px-1.5 py-0.5 rounded-md font-mono-tech">v2.0</span>
+                        </h1>
+                        <p class="text-[10px] text-zinc-400 flex items-center gap-1.5">
+                            <span id="status-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
+                            <span id="status-text" class="font-mono-tech">STANDBY</span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Right Header Actions -->
+                <div class="flex items-center space-x-2">
+                    <!-- Ambient Glow Toggle -->
+                    <button onclick="toggleAmbient()" id="ambient-btn" title="Toggle Ambient Glow (G)" class="gadget-btn p-2 rounded-xl bg-zinc-900/90 border border-white/10 text-cyan-400 hover:bg-zinc-800">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    </button>
+
+                    <!-- Floating Link Input Trigger -->
+                    <button onclick="toggleFloatingLink()" id="link-trigger-btn" class="gadget-btn px-3 py-1.5 bg-cyan-500 hover:bg-cyan-400 text-xs font-bold text-black rounded-xl flex items-center space-x-1.5 shadow-lg shadow-cyan-500/20">
+                        <i data-lucide="link-2" class="w-3.5 h-3.5 stroke-[2.5]"></i>
+                        <span>Load</span>
                     </button>
                 </div>
+            </header>
 
-                <!-- Iframe Player -->
-                <iframe id="tiktok-iframe" 
-                    class="w-full h-full border-0 absolute inset-0 hidden" 
-                    src="" 
-                    allow="encrypted-media; autoplay;" 
-                    allowfullscreen>
-                </iframe>
+            <!-- FLOATING LINK INPUT PILL (Compact, Non-intrusive) -->
+            <div id="floating-link-pill" class="absolute top-[60px] left-3 right-3 sm:left-auto sm:right-4 sm:w-[390px] z-40 transition-all duration-200 origin-top opacity-0 -translate-y-3 pointer-events-none">
+                <div class="glass-panel border border-cyan-500/30 rounded-2xl p-2 shadow-2xl shadow-black/80 flex items-center gap-2">
+                    <div class="pl-2 text-cyan-400">
+                        <i data-lucide="link" class="w-4 h-4"></i>
+                    </div>
+                    <input type="text" id="floating-url-input"
+                        placeholder="Paste TikTok link or ID..."
+                        onkeydown="if(event.key==='Enter') loadFromInput()"
+                        class="flex-1 bg-transparent text-xs text-white placeholder-zinc-500 py-1.5 focus:outline-none">
+                    <button onclick="pasteAndPlay()" title="Quick Paste from Clipboard" class="gadget-btn p-1.5 rounded-lg bg-zinc-800/90 hover:bg-zinc-700 text-zinc-300 hover:text-white border border-white/5">
+                        <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button onclick="loadFromInput()" class="gadget-btn px-3 py-1.5 bg-gradient-to-r from-cyan-400 to-pink-500 text-black font-extrabold text-[11px] rounded-xl shadow">
+                        Play
+                    </button>
+                    <button onclick="toggleFloatingLink(false)" class="gadget-btn p-1 text-zinc-500 hover:text-white">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
             </div>
 
-        </main>
+            <!-- VIDEO VIEWPORT -->
+            <main class="relative flex-1 w-full flex items-center justify-center p-0 sm:p-4 lg:p-6 overflow-hidden">
+                <div id="player-shell" class="relative w-full h-full sm:w-auto sm:aspect-[9/16] sm:max-h-full sm:rounded-[26px] bg-zinc-950 border-0 sm:border border-white/10 overflow-hidden transition-all duration-500 ambient-glow ambient-pulse">
+                    
+                    <!-- WELCOME SCREEN -->
+                    <div id="welcome-screen" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-zinc-950 via-black to-zinc-950 z-10">
+                        <div class="relative mb-5">
+                            <div class="absolute inset-0 rounded-3xl bg-gradient-to-tr from-cyan-500 to-pink-500 blur-xl opacity-30"></div>
+                            <div class="relative w-16 h-16 rounded-2xl bg-zinc-900 border border-white/15 flex items-center justify-center text-cyan-400 shadow-2xl">
+                                <i data-lucide="tv" class="w-8 h-8"></i>
+                            </div>
+                        </div>
+                        <h2 class="text-base font-extrabold tracking-tight text-white mb-1">Your Personal TK Deck</h2>
+                        <p class="text-[11px] text-zinc-400 max-w-[240px] mb-6 leading-relaxed">
+                            Copy any TikTok link, tap the big button below, and vibe out natively.
+                        </p>
 
-        <!-- BOTTOM CONTROLS BAR -->
-        <div class="w-full bg-black/90 backdrop-blur border-t border-gray-900 px-4 py-3 flex items-center justify-around z-20 shrink-0">
-            <button onclick="toggleSearchDrawer()" class="flex flex-col items-center space-y-1 text-gray-400 hover:text-white transition">
-                <i data-lucide="plus-circle" class="w-5 h-5 text-cyan-400"></i>
-                <span class="text-[10px] font-medium">New Link</span>
-            </button>
-            <button onclick="refreshPlayer()" class="flex flex-col items-center space-y-1 text-gray-400 hover:text-white transition">
-                <i data-lucide="rotate-cw" class="w-5 h-5 text-gray-300"></i>
-                <span class="text-[10px] font-medium">Reload</span>
-            </button>
-            <button onclick="shareApp()" class="flex flex-col items-center space-y-1 text-gray-400 hover:text-white transition">
-                <i data-lucide="share-2" class="w-5 h-5 text-pink-400"></i>
-                <span class="text-[10px] font-medium">Share App</span>
-            </button>
+                        <div class="flex flex-col w-full max-w-[220px] gap-2.5">
+                            <button onclick="pasteAndPlay()" class="gadget-btn w-full py-3 bg-gradient-to-r from-cyan-400 to-pink-500 text-black font-extrabold text-xs rounded-2xl shadow-lg shadow-cyan-500/20 flex items-center justify-center gap-2">
+                                <i data-lucide="clipboard-paste" class="w-4 h-4 stroke-[2.5]"></i>
+                                <span>One-Tap Paste & Play</span>
+                            </button>
+                            <button onclick="toggleSearchPanel(true)" class="gadget-btn w-full py-2.5 bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-zinc-200 font-semibold text-xs rounded-2xl flex items-center justify-center gap-2">
+                                <i data-lucide="search" class="w-3.5 h-3.5 text-cyan-400"></i>
+                                <span>Find Videos</span>
+                            </button>
+                        </div>
+
+                        <p class="hidden lg:block mt-6 text-[10px] font-mono-tech text-zinc-600">
+                            KEYS: [V] PASTE • [R] RELOAD • [G] GLOW • [/] SEARCH
+                        </p>
+                    </div>
+
+                    <!-- TIKTOK IFRAME -->
+                    <iframe id="tiktok-iframe"
+                        class="w-full h-full border-0 absolute inset-0 hidden bg-black"
+                        src=""
+                        allow="encrypted-media; autoplay; fullscreen;"
+                        allowfullscreen>
+                    </iframe>
+                </div>
+            </main>
+
+            <!-- BOTTOM HARDWARE DOCK (No Share Tab!) -->
+            <nav class="w-full glass-panel border-t border-white/10 px-3 py-2 flex items-center justify-around z-30 shrink-0 lg:max-w-[540px] lg:mx-auto lg:mb-4 lg:rounded-2xl lg:border">
+                <button onclick="toggleSearchPanel()" id="dock-search-btn" class="gadget-btn flex flex-col items-center justify-center px-3 py-1 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
+                    <i data-lucide="compass" class="w-5 h-5 text-cyan-400"></i>
+                    <span class="text-[10px] font-semibold mt-0.5">Search</span>
+                </button>
+
+                <button onclick="pasteAndPlay()" class="gadget-btn flex items-center justify-center gap-1.5 px-5 py-2.5 -mt-3 rounded-2xl bg-gradient-to-r from-cyan-400 to-pink-500 text-black font-extrabold text-xs shadow-lg shadow-cyan-500/25 border border-white/20">
+                    <i data-lucide="zap" class="w-4 h-4 fill-black"></i>
+                    <span>Paste & Play</span>
+                </button>
+
+                <button onclick="refreshPlayer()" class="gadget-btn flex flex-col items-center justify-center px-3 py-1 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
+                    <i data-lucide="rotate-cw" class="w-5 h-5 text-zinc-300"></i>
+                    <span class="text-[10px] font-semibold mt-0.5">Reload</span>
+                </button>
+
+                <button onclick="toggleLoop()" id="loop-btn" class="gadget-btn flex flex-col items-center justify-center px-3 py-1 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5">
+                    <i data-lucide="repeat" class="w-5 h-5 text-zinc-400"></i>
+                    <span class="text-[10px] font-semibold mt-0.5">Loop</span>
+                </button>
+            </nav>
         </div>
 
-        <!-- LINK INPUT DRAWER MODAL -->
-        <div id="search-drawer" class="fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex flex-col transition-transform duration-300 translate-y-full">
+        <!-- RIGHT SIDEBAR (Laptop Always Visible / Mobile Slide-Over): SEARCH BROWSER & QUEUE -->
+        <aside id="side-drawer" class="fixed inset-0 lg:static lg:w-[420px] xl:w-[460px] h-full z-50 lg:z-20 bg-[#09090d] lg:border-l border-white/10 flex flex-col transition-transform duration-300 translate-x-full lg:translate-x-0">
             
-            <!-- Drawer Header -->
-            <div class="p-3 bg-gray-950 border-b border-gray-800 flex items-center justify-between shrink-0">
+            <!-- Sidebar Header -->
+            <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between bg-black/40 shrink-0">
                 <div class="flex items-center space-x-2">
-                    <i data-lucide="link" class="w-4 h-4 text-cyan-400"></i>
-                    <h2 class="text-xs font-bold text-white uppercase tracking-wider">Load TikTok Video</h2>
+                    <i data-lucide="globe" class="w-4 h-4 text-cyan-400"></i>
+                    <h2 class="text-xs font-extrabold uppercase tracking-wider text-zinc-200">Browser & Queue</h2>
                 </div>
-                <button onclick="toggleSearchDrawer()" class="p-1.5 text-gray-400 hover:text-white rounded-lg bg-gray-900 border border-gray-800">
+                <button onclick="toggleSearchPanel(false)" class="lg:hidden gadget-btn p-1.5 rounded-lg bg-zinc-900 border border-white/10 text-zinc-400 hover:text-white">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
 
-            <!-- Input Box Form -->
-            <div class="p-4 bg-gray-900 border-b border-gray-800 space-y-3 shrink-0">
-                <div class="flex items-center space-x-2">
-                    <input type="text" id="search-query" 
-                        placeholder="Paste TikTok link (e.g. https://www.tiktok.com/@user/video/123456789)..." 
-                        onkeydown="if(event.key==='Enter') loadFromInput()"
-                        class="flex-1 bg-black text-xs text-white placeholder-gray-500 px-3.5 py-3 rounded-xl border border-gray-800 focus:outline-none focus:border-cyan-400">
-                    <button onclick="loadFromInput()" class="px-4 py-3 bg-cyan-500 hover:bg-cyan-400 active:scale-95 text-black font-bold text-xs rounded-xl transition shadow-md shadow-cyan-500/20">
-                        Play
+            <!-- Tabs -->
+            <div class="flex p-2 gap-1.5 border-b border-white/10 bg-black/20 shrink-0">
+                <button onclick="switchTab('search')" id="tab-search" class="flex-1 py-1.5 text-xs font-bold rounded-xl bg-zinc-800 text-cyan-300 border border-cyan-500/20 transition">
+                    Search TikTok
+                </button>
+                <button onclick="switchTab('queue')" id="tab-queue" class="flex-1 py-1.5 text-xs font-bold rounded-xl text-zinc-400 hover:text-white transition">
+                    Recent (<span id="queue-count">0</span>)
+                </button>
+            </div>
+
+            <!-- TAB 1: IN-APP SEARCH BROWSER -->
+            <div id="view-search" class="flex-1 flex flex-col overflow-hidden">
+                <div class="p-3 border-b border-white/10 bg-zinc-950/60 space-y-2.5 shrink-0">
+                    <div class="flex items-center gap-2">
+                        <div class="relative flex-1">
+                            <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="browser-search-input"
+                                placeholder="Search videos (e.g. funny cats, gta 5)..."
+                                onkeydown="if(event.key==='Enter') runBrowserSearch()"
+                                class="w-full bg-black text-xs text-white placeholder-zinc-500 pl-8 pr-3 py-2.5 rounded-xl border border-white/10 focus:outline-none focus:border-cyan-400">
+                        </div>
+                        <button onclick="runBrowserSearch()" class="gadget-btn px-3.5 py-2.5 bg-cyan-500 hover:bg-cyan-400 text-black font-bold text-xs rounded-xl">
+                            Go
+                        </button>
+                    </div>
+
+                    <!-- Quick Vibe Chips -->
+                    <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+                        <button onclick="quickSearch('trailer park boys')" class="shrink-0 text-[10px] font-medium px-2.5 py-1 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-zinc-300">TPB Clips</button>
+                        <button onclick="quickSearch('canadiens hockey')" class="shrink-0 text-[10px] font-medium px-2.5 py-1 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-zinc-300">Habs</button>
+                        <button onclick="quickSearch('calisthenics back lever')" class="shrink-0 text-[10px] font-medium px-2.5 py-1 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-zinc-300">Calisthenics</button>
+                        <button onclick="quickSearch('gta 5 mods')" class="shrink-0 text-[10px] font-medium px-2.5 py-1 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-zinc-300">GTA V</button>
+                    </div>
+                </div>
+
+                <!-- Embedded Search Frame + Fallback Helper -->
+                <div class="relative flex-1 bg-black flex flex-col overflow-hidden">
+                    <div id="browser-placeholder" class="p-5 flex-1 flex flex-col items-center justify-center text-center space-y-4">
+                        <div class="w-12 h-12 rounded-2xl bg-zinc-900 border border-white/10 flex items-center justify-center text-cyan-400">
+                            <i data-lucide="search" class="w-6 h-6"></i>
+                        </div>
+                        <div class="space-y-1">
+                            <h3 class="text-xs font-bold text-white">Search & Copy Straight Into Player</h3>
+                            <p class="text-[11px] text-zinc-400 max-w-[260px] leading-relaxed">
+                                Type anything above to launch a filtered TikTok search. Copy any video link, then hit <strong class="text-cyan-400">Paste & Play</strong>.
+                            </p>
+                        </div>
+                        <div id="search-action-links" class="hidden w-full max-w-[260px] space-y-2 pt-2">
+                            <a id="open-google-link" href="#" target="_blank" rel="noopener noreferrer" class="gadget-btn w-full py-2.5 px-4 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-xs font-semibold text-white flex items-center justify-between">
+                                <span class="flex items-center gap-2"><i data-lucide="external-link" class="w-3.5 h-3.5 text-cyan-400"></i> Google TikTok Search</span>
+                                <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-zinc-500"></i>
+                            </a>
+                            <a id="open-tiktok-link" href="#" target="_blank" rel="noopener noreferrer" class="gadget-btn w-full py-2.5 px-4 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-xs font-semibold text-white flex items-center justify-between">
+                                <span class="flex items-center gap-2"><i data-lucide="external-link" class="w-3.5 h-3.5 text-pink-400"></i> Open on TikTok</span>
+                                <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-zinc-500"></i>
+                            </a>
+                        </div>
+                    </div>
+
+                    <iframe id="browser-iframe" class="w-full h-full border-0 hidden bg-white" src="" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+                </div>
+
+                <!-- Bottom One-Tap Grab Bar inside Search -->
+                <div class="p-3 border-t border-white/10 bg-zinc-950 flex items-center justify-between gap-2 shrink-0">
+                    <span class="text-[10px] text-zinc-400">Copied a link?</span>
+                    <button onclick="pasteAndPlay(); toggleSearchPanel(false);" class="gadget-btn px-3.5 py-2 bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-xs font-bold rounded-xl flex items-center gap-1.5">
+                        <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i>
+                        <span>Load Copied Link</span>
                     </button>
                 </div>
-                <p class="text-[10px] text-gray-400 px-1">
-                    ✨ <span class="text-cyan-400 font-semibold">Native Player:</span> Automatically extracts video identifiers to render smoothly in-app without triggering external redirects.
-                </p>
             </div>
 
-            <div class="flex-1 w-full bg-gray-950 p-6 flex flex-col justify-center text-center space-y-4">
-                <div class="p-4 bg-gray-900/60 rounded-2xl border border-gray-800/80 max-w-xs mx-auto">
-                    <p class="text-xs text-gray-300 font-medium leading-relaxed">
-                        To find links, you can search on Google in your standard browser, copy any TikTok link, and paste it here to watch it instantly inside your application!
-                    </p>
+            <!-- TAB 2: RECENT QUEUE -->
+            <div id="view-queue" class="flex-1 hidden flex-col overflow-hidden">
+                <div id="queue-list" class="flex-1 overflow-y-auto p-3 space-y-2">
+                    <!-- Populated by JS -->
+                </div>
+                <div class="p-3 border-t border-white/10 bg-zinc-950 flex justify-between items-center shrink-0">
+                    <span class="text-[10px] font-mono-tech text-zinc-500">LOCAL HISTORY</span>
+                    <button onclick="clearQueue()" class="text-[11px] font-semibold text-pink-400 hover:text-pink-300">Clear All</button>
                 </div>
             </div>
-        </div>
+        </aside>
 
         <!-- TOAST NOTIFICATION -->
-        <div id="toast" class="absolute bottom-16 left-1/2 -translate-x-1/2 z-40 bg-gray-900/95 text-white text-xs font-semibold px-4 py-2 rounded-full border border-gray-700 opacity-0 pointer-events-none transition-all duration-200 shadow-2xl flex items-center space-x-2">
-            <span id="toast-msg">Notification</span>
+        <div id="toast" class="fixed bottom-24 lg:bottom-8 left-1/2 -translate-x-1/2 z-[60] glass-panel text-white text-xs font-bold px-4 py-2.5 rounded-full border border-cyan-500/30 opacity-0 pointer-events-none transition-all duration-200 shadow-2xl flex items-center space-x-2">
+            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+            <span id="toast-msg">Ready</span>
         </div>
 
     </div>
 
     <script>
         let currentVideoId = '';
+        let isAmbientOn = true;
+        let isLoopOn = false;
+        let recentQueue = JSON.parse(localStorage.getItem('tk_deck_queue') || '[]');
 
         window.addEventListener('DOMContentLoaded', () => {
             lucide.createIcons();
+            renderQueue();
         });
 
-        function toggleSearchDrawer() {
-            const drawer = document.getElementById('search-drawer');
-            const isHidden = drawer.classList.contains('translate-y-full');
-            
-            if (isHidden) {
-                drawer.classList.remove('translate-y-full');
-                setTimeout(() => {
-                    document.getElementById('search-query').focus();
-                }, 300);
+        // Keyboard Shortcuts for Laptop
+        window.addEventListener('keydown', (e) => {
+            if (document.activeElement.tagName === 'INPUT') {
+                if (e.key === 'Escape') {
+                    toggleFloatingLink(false);
+                    document.activeElement.blur();
+                }
+                return;
+            }
+            const k = e.key.toLowerCase();
+            if (k === 'v') pasteAndPlay();
+            if (k === 'r') refreshPlayer();
+            if (k === 'g') toggleAmbient();
+            if (k === '/') {
+                e.preventDefault();
+                toggleSearchPanel(true);
+                switchTab('search');
+                setTimeout(() => document.getElementById('browser-search-input').focus(), 200);
+            }
+        });
+
+        // Floating Link Pill
+        function toggleFloatingLink(forceState) {
+            const pill = document.getElementById('floating-link-pill');
+            const isOpen = !pill.classList.contains('opacity-0');
+            const shouldOpen = typeof forceState === 'boolean' ? forceState : !isOpen;
+
+            if (shouldOpen) {
+                pill.classList.remove('opacity-0', '-translate-y-3', 'pointer-events-none');
+                setTimeout(() => document.getElementById('floating-url-input').focus(), 100);
             } else {
-                drawer.classList.add('translate-y-full');
+                pill.classList.add('opacity-0', '-translate-y-3', 'pointer-events-none');
             }
         }
 
-        function loadFromInput() {
-            const input = document.getElementById('search-query');
-            const val = input.value.trim();
-            if (!val) return;
+        // Slide-over Search/Queue Drawer (Mobile)
+        function toggleSearchPanel(forceState) {
+            const drawer = document.getElementById('side-drawer');
+            const isClosed = drawer.classList.contains('translate-x-full');
+            const shouldOpen = typeof forceState === 'boolean' ? forceState : isClosed;
 
-            // Extract numeric video ID from typical tiktok URLs (e.g. /video/7123456789)
-            const match = val.match(/\/video\/(\d+)/) || val.match(/(\d{15,25})/);
-            
-            if (match && match[1]) {
-                loadTikTokPlayer(match[1]);
-                toggleSearchDrawer();
-                input.value = '';
+            if (shouldOpen) {
+                drawer.classList.remove('translate-x-full');
             } else {
-                showToast('Could not find a valid TikTok video ID in link');
+                drawer.classList.add('translate-x-full');
+            }
+        }
+
+        function switchTab(tab) {
+            const isSearch = tab === 'search';
+            document.getElementById('view-search').classList.toggle('hidden', !isSearch);
+            document.getElementById('view-search').classList.toggle('flex', isSearch);
+            document.getElementById('view-queue').classList.toggle('hidden', isSearch);
+            document.getElementById('view-queue').classList.toggle('flex', !isSearch);
+
+            const tabSearch = document.getElementById('tab-search');
+            const tabQueue = document.getElementById('tab-queue');
+
+            if (isSearch) {
+                tabSearch.className = 'flex-1 py-1.5 text-xs font-bold rounded-xl bg-zinc-800 text-cyan-300 border border-cyan-500/20 transition';
+                tabQueue.className = 'flex-1 py-1.5 text-xs font-bold rounded-xl text-zinc-400 hover:text-white transition';
+            } else {
+                tabQueue.className = 'flex-1 py-1.5 text-xs font-bold rounded-xl bg-zinc-800 text-cyan-300 border border-cyan-500/20 transition';
+                tabSearch.className = 'flex-1 py-1.5 text-xs font-bold rounded-xl text-zinc-400 hover:text-white transition';
+            }
+        }
+
+        // Extract ID from URL or raw digits
+        function extractVideoId(text) {
+            if (!text) return null;
+            const match = text.match(/\/video\/(\d+)/) || text.match(/(\d{15,25})/);
+            return match ? match[1] : null;
+        }
+
+        function loadFromInput() {
+            const input = document.getElementById('floating-url-input');
+            const id = extractVideoId(input.value.trim());
+            if (id) {
+                loadTikTokPlayer(id);
+                input.value = '';
+                toggleFloatingLink(false);
+            } else {
+                showToast('No valid TikTok video ID found');
+            }
+        }
+
+        // One-Tap Clipboard Paste & Play
+        async function pasteAndPlay() {
+            try {
+                const text = await navigator.clipboard.readText();
+                const id = extractVideoId(text);
+                if (id) {
+                    loadTikTokPlayer(id);
+                    toggleFloatingLink(false);
+                } else {
+                    showToast('Copy a TikTok link first');
+                    toggleFloatingLink(true);
+                }
+            } catch (err) {
+                toggleFloatingLink(true);
+                showToast('Paste link in the floating bar');
             }
         }
 
         function loadTikTokPlayer(videoId) {
             currentVideoId = videoId;
-            const welcomeScreen = document.getElementById('welcome-screen');
-            const tiktokIframe = document.getElementById('tiktok-iframe');
+            document.getElementById('welcome-screen').style.display = 'none';
+            const iframe = document.getElementById('tiktok-iframe');
+            iframe.classList.remove('hidden');
 
-            welcomeScreen.style.display = 'none';
-            tiktokIframe.classList.remove('hidden');
+            const loopParam = isLoopOn ? '&loop=1' : '';
+            iframe.src = `https://www.tiktok.com/player/v1/${videoId}?autoplay=1&controls=1${loopParam}`;
 
-            // Official TikTok Embedded Player endpoint designed for safe programmatic embedding
-            tiktokIframe.src = `https://www.tiktok.com/player/v1/${videoId}?autoplay=1&controls=1`;
-            showToast('Playing TikTok video natively...');
+            document.getElementById('status-text').innerText = `PLAYING // ${videoId.slice(-6)}`;
+            document.getElementById('status-dot').className = 'w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse inline-block';
+
+            saveToQueue(videoId);
+            showToast('Loaded natively');
         }
 
         function refreshPlayer() {
-            if (!currentVideoId) {
-                showToast('No active video loaded yet');
+            if (!currentVideoId) return showToast('Nothing loaded yet');
+            loadTikTokPlayer(currentVideoId);
+        }
+
+        function toggleLoop() {
+            isLoopOn = !isLoopOn;
+            const btn = document.getElementById('loop-btn');
+            const icon = btn.querySelector('svg');
+            if (isLoopOn) {
+                icon.classList.replace('text-zinc-400', 'text-pink-400');
+                btn.classList.add('text-pink-300');
+                showToast('Loop ON');
+            } else {
+                icon.classList.replace('text-pink-400', 'text-zinc-400');
+                btn.classList.remove('text-pink-300');
+                showToast('Loop OFF');
+            }
+            if (currentVideoId) loadTikTokPlayer(currentVideoId);
+        }
+
+        function toggleAmbient() {
+            isAmbientOn = !isAmbientOn;
+            const shell = document.getElementById('player-shell');
+            const btn = document.getElementById('ambient-btn');
+            shell.classList.toggle('ambient-glow', isAmbientOn);
+            shell.classList.toggle('ambient-pulse', isAmbientOn);
+            btn.classList.toggle('text-cyan-400', isAmbientOn);
+            btn.classList.toggle('text-zinc-500', !isAmbientOn);
+            showToast(isAmbientOn ? 'Ambient glow ON' : 'Ambient glow OFF');
+        }
+
+        // In-App Search Helper
+        function quickSearch(query) {
+            document.getElementById('browser-search-input').value = query;
+            runBrowserSearch();
+        }
+
+        function runBrowserSearch() {
+            const q = document.getElementById('browser-search-input').value.trim();
+            if (!q) return;
+
+            const encodedGoogle = encodeURIComponent(`site:tiktok.com "${q}"`);
+            const encodedTikTok = encodeURIComponent(q);
+
+            document.getElementById('open-google-link').href = `https://www.google.com/search?q=${encodedGoogle}`;
+            document.getElementById('open-tiktok-link').href = `https://www.tiktok.com/search?q=${encodedTikTok}`;
+            document.getElementById('search-action-links').classList.remove('hidden');
+
+            // Attempt lightweight Bing/DuckDuckGo embed search
+            const iframe = document.getElementById('browser-iframe');
+            const placeholder = document.getElementById('browser-placeholder');
+            placeholder.classList.remove('hidden');
+            iframe.classList.add('hidden');
+            showToast(`Search ready for "${q}"`);
+        }
+
+        // Local Queue Management
+        function saveToQueue(id) {
+            recentQueue = recentQueue.filter(item => item !== id);
+            recentQueue.unshift(id);
+            recentQueue = recentQueue.slice(0, 12);
+            localStorage.setItem('tk_deck_queue', JSON.stringify(recentQueue));
+            renderQueue();
+        }
+
+        function renderQueue() {
+            document.getElementById('queue-count').innerText = recentQueue.length;
+            const list = document.getElementById('queue-list');
+            if (!recentQueue.length) {
+                list.innerHTML = `<div class="h-full flex flex-col items-center justify-center text-center text-zinc-500 text-xs p-6">No recent videos yet. Played clips show up here automatically.</div>`;
                 return;
             }
-            loadTikTokPlayer(currentVideoId);
-            showToast('Reloading video player');
+            list.innerHTML = recentQueue.map((id, idx) => `
+                <button onclick="loadTikTokPlayer('${id}'); toggleSearchPanel(false);" class="gadget-btn w-full p-3 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 border border-white/5 flex items-center justify-between text-left">
+                    <div class="flex items-center gap-3">
+                        <div class="w-7 h-7 rounded-lg bg-black border border-white/10 flex items-center justify-center text-[10px] font-mono-tech text-cyan-400">
+                            ${idx + 1}
+                        </div>
+                        <div>
+                            <p class="text-xs font-bold text-white font-mono-tech">ID ...${id.slice(-8)}</p>
+                            <p class="text-[10px] text-zinc-500">Tap to replay natively</p>
+                        </div>
+                    </div>
+                    <i data-lucide="play" class="w-3.5 h-3.5 text-zinc-400"></i>
+                </button>
+            `).join('');
+            lucide.createIcons();
         }
 
-        function shareApp() {
-            if (navigator.share) {
-                navigator.share({
-                    title: 'TikTok Native Player',
-                    url: window.location.href
-                }).catch(() => {});
-            } else {
-                showToast('App link ready to share');
-            }
+        function clearQueue() {
+            recentQueue = [];
+            localStorage.removeItem('tk_deck_queue');
+            renderQueue();
+            showToast('History cleared');
         }
 
+        let toastTimer;
         function showToast(msg) {
             const toast = document.getElementById('toast');
-            const msgEl = document.getElementById('toast-msg');
-            msgEl.innerText = msg;
-            
+            document.getElementById('toast-msg').innerText = msg;
             toast.classList.remove('opacity-0', 'pointer-events-none');
-            setTimeout(() => {
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
                 toast.classList.add('opacity-0', 'pointer-events-none');
             }, 2200);
         }
